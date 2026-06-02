@@ -50,6 +50,13 @@ header .subtitle {
   font-size: 0.85rem;
 }
 
+.provider-status-summary {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -140,6 +147,65 @@ button.small { padding: 6px 12px; font-size: 0.78rem; }
   color: #000;
 }
 
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.provider-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  margin-bottom: 0;
+}
+
+.provider-option input {
+  width: auto;
+}
+
+.provider-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.provider-tab {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.provider-tab.active {
+  border-color: var(--accent);
+}
+
+.provider-config-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.provider-config-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inline-text {
+  margin-top: 0;
+}
+
 .progress-bar-wrap {
   background: var(--border);
   border-radius: 4px;
@@ -178,6 +244,11 @@ button.small { padding: 6px 12px; font-size: 0.78rem; }
   font-weight: 700;
 }
 .badge.history { background: var(--warning); }
+.badge-github { background: rgba(255,255,255,.08); color: #e2e8f0; }
+.badge-gitlab { background: rgba(251,146,60,.15); color: #fb923c; }
+.badge-bitbucket { background: rgba(56,189,248,.15); color: #38bdf8; }
+.badge-ai { background: rgba(167,139,250,.15); color: #a78bfa; }
+.provider-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
 
 .result-item {
   border: 1px solid var(--border);
@@ -224,7 +295,7 @@ button.small { padding: 6px 12px; font-size: 0.78rem; }
   color: var(--muted);
   font-size: 0.78rem;
   margin-top: 8px;
-  white-space: pre;
+  white-space: pre-wrap;
   overflow-x: auto;
   padding: 6px 8px;
   background: var(--bg);
@@ -237,19 +308,6 @@ button.small { padding: 6px 12px; font-size: 0.78rem; }
   margin-top: 8px;
   gap: 8px;
 }
-
-.token-banner {
-  background: #1a1000;
-  border: 1px solid var(--warning);
-  border-radius: 8px;
-  padding: 16px 20px;
-  margin-bottom: 20px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.token-banner p { color: var(--warning); font-size: 0.9rem; flex: 1; }
 
 .stats-bar {
   display: flex;

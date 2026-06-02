@@ -5,26 +5,36 @@ import ResultsList from './components/ResultsList';
 import TokenConfig from './components/TokenConfig';
 import ProgressBar from './components/ProgressBar';
 
+const DEFAULT_PROVIDERS = {
+  github: { hasToken: false },
+  gitlab: { hasToken: false },
+  bitbucket: { hasToken: false }
+};
+
 export default function App() {
   const [results, setResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [progress, setProgress] = useState(null);
-  const [hasToken, setHasToken] = useState(() => localStorage.getItem('githubToken') === 'configured');
+  const [providers, setProviders] = useState(DEFAULT_PROVIDERS);
   const wsRef = useRef(null);
 
-  useEffect(() => {
-    fetch('/api/config')
+  const loadProviders = () => {
+    fetch('/api/providers')
       .then((response) => response.json())
       .then((data) => {
-        setHasToken(data.hasToken);
-        if (data.hasToken) {
-          localStorage.setItem('githubToken', 'configured');
-        }
+        setProviders({
+          github: data.github || DEFAULT_PROVIDERS.github,
+          gitlab: data.gitlab || DEFAULT_PROVIDERS.gitlab,
+          bitbucket: data.bitbucket || DEFAULT_PROVIDERS.bitbucket
+        });
       })
       .catch(() => {
-        setHasToken(localStorage.getItem('githubToken') === 'configured');
+        setProviders(DEFAULT_PROVIDERS);
       });
+  };
 
+  useEffect(() => {
+    loadProviders();
     return () => {
       if (wsRef.current) {
         wsRef.current.close();
@@ -90,25 +100,31 @@ export default function App() {
       : { message: 'Search stopped by user', done: true }));
   };
 
+  const configuredProviders = Object.entries(providers)
+    .filter(([, value]) => value?.hasToken)
+    .map(([name]) => name);
+
   return (
     <div className="app">
       <header>
         <span style={{ fontSize: '1.8rem' }}>🔍</span>
         <div>
-          <h1>GitHub Regex Search</h1>
-          <p className="subtitle">Search regex patterns across public repositories + commit history</p>
+          <h1>GithubRegexSearch</h1>
+          <p className="subtitle">Search GitHub, GitLab, Bitbucket, and public AI conversations with regex + history</p>
         </div>
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {hasToken
-            ? <span style={{ color: 'var(--success)', fontSize: '0.82rem' }}>✓ Token configured</span>
-            : <span style={{ color: 'var(--error)', fontSize: '0.82rem' }}>⚠ No token</span>}
+        <div className="provider-status-summary">
+          {configuredProviders.length > 0
+            ? <span style={{ color: 'var(--success)', fontSize: '0.82rem' }}>✓ Tokens: {configuredProviders.join(', ')}</span>
+            : <span style={{ color: 'var(--warning)', fontSize: '0.82rem' }}>⚠ Using public rate limits</span>}
         </div>
       </header>
 
-      {!hasToken && <TokenConfig onSaved={() => setHasToken(true)} />}
+      <div className="card">
+        <TokenConfig providers={providers} onSaved={loadProviders} />
+      </div>
 
       <div className="card">
-        <SearchForm onSearch={handleSearch} isSearching={isSearching} onStop={handleStop} />
+        <SearchForm providers={providers} onSearch={handleSearch} isSearching={isSearching} onStop={handleStop} />
       </div>
 
       {progress ? (

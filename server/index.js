@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { searchPublicRepos, searchSpecificRepos } from './search.js';
-import { resetOctokit } from './github.js';
+import { resetOctokit } from './providers/github.js';
 
 dotenv.config();
 
@@ -37,9 +37,21 @@ function writeEnvValue(envPath, key, value) {
   fs.writeFileSync(envPath, envContent);
 }
 
+function getProviderState() {
+  const ghToken = process.env.GITHUB_TOKEN || '';
+  const glToken = process.env.GITLAB_TOKEN || '';
+  const bbUser = process.env.BITBUCKET_USERNAME || '';
+  const bbPass = process.env.BITBUCKET_APP_PASSWORD || '';
+
+  return {
+    github: { hasToken: ghToken.length > 10 && !ghToken.startsWith('your_') },
+    gitlab: { hasToken: glToken.length > 10 },
+    bitbucket: { hasToken: bbUser.length > 0 && bbPass.length > 10 }
+  };
+}
+
 app.get('/api/config', (req, res) => {
-  const token = process.env.GITHUB_TOKEN || '';
-  res.json({ hasToken: token.length > 10 && !token.startsWith('your_') });
+  res.json({ hasToken: getProviderState().github.hasToken });
 });
 
 app.post('/api/config', (req, res) => {
@@ -54,10 +66,37 @@ app.post('/api/config', (req, res) => {
   const envPath = path.join(__dirname, '.env');
   writeEnvValue(envPath, 'GITHUB_TOKEN', process.env.GITHUB_TOKEN);
   if (!process.env.PORT) {
-    writeEnvValue(envPath, 'PORT', '3333');
+    writeEnvValue(envPath, 'PORT', '3334');
   }
 
   return res.json({ ok: true });
+});
+
+app.get('/api/providers', (req, res) => {
+  res.json(getProviderState());
+});
+
+app.post('/api/providers', (req, res) => {
+  const { provider, token, username, password } = req.body || {};
+  const envPath = path.join(__dirname, '.env');
+
+  if (provider === 'github' && token) {
+    process.env.GITHUB_TOKEN = token.trim();
+    resetOctokit(process.env.GITHUB_TOKEN);
+    writeEnvValue(envPath, 'GITHUB_TOKEN', process.env.GITHUB_TOKEN);
+  } else if (provider === 'gitlab' && token) {
+    process.env.GITLAB_TOKEN = token.trim();
+    writeEnvValue(envPath, 'GITLAB_TOKEN', process.env.GITLAB_TOKEN);
+  } else if (provider === 'bitbucket' && username && password) {
+    process.env.BITBUCKET_USERNAME = username.trim();
+    process.env.BITBUCKET_APP_PASSWORD = password.trim();
+    writeEnvValue(envPath, 'BITBUCKET_USERNAME', process.env.BITBUCKET_USERNAME);
+    writeEnvValue(envPath, 'BITBUCKET_APP_PASSWORD', process.env.BITBUCKET_APP_PASSWORD);
+  } else {
+    return res.status(400).json({ error: 'Invalid provider or missing credentials' });
+  }
+
+  return res.json({ ok: true, providers: getProviderState() });
 });
 
 wss.on('connection', (ws) => {
@@ -82,6 +121,7 @@ wss.on('connection', (ws) => {
       regex,
       flags = 'gm',
       repos = [],
+      providers = ['github'],
       maxResults = 30,
       historyDepth = 0
     } = msg;
@@ -106,7 +146,13 @@ wss.on('connection', (ws) => {
 
       if (mode === 'public') {
         await searchPublicRepos(
-          { regex, flags, maxResults: Number(maxResults) || 30, historyDepth: Number(historyDepth) || 0 },
+          {
+            regex,
+            flags,
+            providers: Array.isArray(providers) && providers.length ? providers : ['github'],
+            maxResults: Number(maxResults) || 30,
+            historyDepth: Number(historyDepth) || 0
+          },
           onResult,
           onProgress,
           () => cancelled || ws.readyState !== 1
@@ -124,15 +170,15 @@ wss.on('connection', (ws) => {
           () => cancelled || ws.readyState !== 1
         );
       }
-    } catch (e) {
-      send('progress', { message: `Error: ${e.message}`, error: true, done: true });
+    } catch (error) {
+      send('progress', { message: `Error: ${error.message}`, error: true, done: true });
     }
 
     send('done', {});
   });
 });
 
-const PORT = process.env.PORT || 3333;
+const PORT = process.env.PORT || 3334;
 server.listen(PORT, () => {
   console.log(`GithubRegexSearch server running on :${PORT}`);
 });
